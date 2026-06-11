@@ -17,6 +17,19 @@ const mojibakePatterns = [
   0x83a0
 ].map((code) => new RegExp(String.fromCodePoint(code)));
 const targets = ["src", "docs", "scripts", "README.md", "index.html", "vite.config.ts"];
+const bannedCopy = [
+  [0x81ea, 0x5206, 0x306e, 0x756a],
+  [0x6b21, 0x306e, 0x81ea, 0x5206, 0x306e, 0x756a],
+  [0x624b, 0x756a],
+  [0x30bf, 0x30fc, 0x30f3, 0x958b, 0x59cb, 0x6642],
+  [0x4ed6, 0x30d7, 0x30ec, 0x30a4, 0x30e4, 0x30fc],
+  [0x8ab0, 0x306e, 0x756a],
+  [0x58f2, 0x308c, 0x308b, 0x5019, 0x88dc],
+  [0x4d, 0x61, 0x72, 0x6b, 0x65, 0x74, 0x5019, 0x88dc],
+  [0x4d, 0x61, 0x72, 0x6b, 0x65, 0x74, 0x7167, 0x5408],
+  [0x4d, 0x61, 0x72, 0x6b, 0x65, 0x74, 0x5bfe, 0x8c61],
+  [0x58f2, 0x5374, 0x5019, 0x88dc]
+].map((item) => (Array.isArray(item) ? String.fromCodePoint(...item) : item));
 
 describe("release quality checks", () => {
   it("keeps Japanese text free from mojibake markers", async () => {
@@ -37,6 +50,20 @@ describe("release quality checks", () => {
     expect(flowCopy.manual.title).toBe("手動で修正");
     expect(flowCopy.paycheck.title).toBe("給料日");
     expect(flowCopy.more.subtitle).toBe("ローン・子ども・設定");
+  });
+
+  it("does not include turn or market eligibility wording in UI and docs", async () => {
+    const files = await collectTextFiles(targets);
+    const failures: string[] = [];
+
+    for (const file of files) {
+      const text = await readFile(file, "utf8");
+      for (const phrase of bannedCopy) {
+        if (text.includes(phrase)) failures.push(`${relative(file)} includes ${phrase}`);
+      }
+    }
+
+    expect(failures).toEqual([]);
   });
 });
 

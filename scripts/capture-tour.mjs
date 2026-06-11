@@ -245,17 +245,17 @@ async function main() {
   await shot("home-after-paycheck", "給料日後ホーム", "最新の操作");
 
   await click("投資");
-  await shot("opportunity-choice", "投資 選択", "毎月入る資産");
-  await click("毎月入る資産");
-  await fill("名前 任意", "ビジネス1");
+  await shot("opportunity-choice", "投資カード", "投資カードを入力");
+  await fill("資産名 任意", "ビジネス1");
+  await fill("頭金", 1000);
   await fill("毎月入るお金", 3500);
-  await shot("opportunity-cashflow", "投資 入力", "年間利回り");
-  await click("購入を記録");
+  await shot("opportunity-cashflow", "買う前チェック", "買う前チェック");
+  await click("現金で買う");
   await shot("home-escape", "脱出条件達成", "ファストトラックへ進む");
 
   await click("売却");
   await fill("売却価格", 100000);
-  await shot("market-flow", "売却", "売却を記録");
+  await shot("market-flow", "売却", "この資産を売る");
   await closeSheet();
 
   await click("支払い");

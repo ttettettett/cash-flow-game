@@ -41,11 +41,13 @@ export function eventTitle(event: GameEvent): string {
     case "BUY_CF_ASSET":
       return "資産購入";
     case "BUY_PAPER_ASSET":
-      return "株・投資信託購入";
+      return "株・投資信託・CD購入";
+    case "SKIP_INVESTMENT":
+      return "投資カードを見送り";
     case "SELL_CF_ASSET":
       return "資産売却";
     case "SELL_PAPER_ASSET":
-      return "株・投資信託売却";
+      return "株・投資信託・CD売却";
     case "DOODADS":
       return "支払い";
     case "ADD_BANK_LOAN":
@@ -76,4 +78,3 @@ export function eventTitle(event: GameEvent): string {
       return "Fast Track支払い";
   }
 }
-

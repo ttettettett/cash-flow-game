@@ -39,7 +39,7 @@ export function AssetsScreen({ state }: AssetsScreenProps) {
       </section>
 
       <section className="stack">
-        <h2 className="section-title">株・投資信託</h2>
+        <h2 className="section-title">株・投資信託・CD</h2>
         <div className="asset-list">
           {papers.length === 0 ? <p className="muted empty-state">まだ記録がありません。</p> : null}
           {papers.map((asset) => (

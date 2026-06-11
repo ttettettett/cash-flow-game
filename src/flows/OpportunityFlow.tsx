@@ -1,120 +1,402 @@
 import { useMemo, useState } from "react";
-import { ActionCard } from "../components/ActionCard";
 import { DeltaTable } from "../components/DeltaTable";
 import { NumberInput } from "../components/NumberInput";
 import { StatusBanner } from "../components/StatusBanner";
-import { applyEvent } from "../domain/reducer";
-import { annualRoi, cashFlowAssets, cashSafetyMonths, escapeRemaining, loanNeededForShortfall, monthlyCashFlow, totalPassiveIncome } from "../domain/selectors";
-import { formatMoney, formatNumber, formatPercent } from "../domain/format";
-import type { CashFlowAssetKind, GameEvent } from "../domain/types";
+import { evaluateCashFlowInvestment, evaluatePaperInvestment } from "../domain/investmentEvaluation";
+import { formatMoney, formatNumber, formatPercent, formatSignedMoney } from "../domain/format";
+import { normalizeBankLoanAmount } from "../domain/rules";
+import {
+  cashFlowAssets,
+  escapeRemaining,
+  loanNeededForShortfall,
+  monthlyCashFlow,
+  totalExpenses,
+  totalPassiveIncome
+} from "../domain/selectors";
+import type {
+  CashFlowAssetKind,
+  CashScenarioEvaluation,
+  InvestmentEvaluation,
+  LoanScenarioEvaluation,
+  PaperAssetKind
+} from "../domain/types";
 import type { FlowProps } from "./types";
 
-type Mode = "choice" | "cashflow" | "paper";
+type CardMode = "cashflow" | "paper" | "other" | "skip";
+type DealSize = "small" | "big" | "";
+type LoanMode = "none" | "shortfall" | "partial" | "full" | "manual";
 
 export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
-  const [mode, setMode] = useState<Mode>("choice");
+  const [mode, setMode] = useState<CardMode>("cashflow");
+  const [cardName, setCardName] = useState("");
+  const [dealSize, setDealSize] = useState<DealSize>("");
   const [kind, setKind] = useState<CashFlowAssetKind>("realEstate");
-  const [name, setName] = useState("");
+  const [assetName, setAssetName] = useState("");
+  const [purchasePrice, setPurchasePrice] = useState(0);
   const [downPayment, setDownPayment] = useState(0);
   const [monthlyIncome, setMonthlyIncome] = useState(0);
   const [loanBalance, setLoanBalance] = useState(0);
-  const [useLoan, setUseLoan] = useState(false);
+  const [memo, setMemo] = useState("");
+  const [paperKind, setPaperKind] = useState<PaperAssetKind>("stock");
   const [symbol, setSymbol] = useState("");
   const [price, setPrice] = useState(0);
   const [shares, setShares] = useState(0);
   const [dividend, setDividend] = useState(0);
+  const [expectedSalePrice, setExpectedSalePrice] = useState(0);
+  const [loanMode, setLoanMode] = useState<LoanMode>("full");
+  const [partialLoanAmount, setPartialLoanAmount] = useState(1000);
+  const [manualLoanAmount, setManualLoanAmount] = useState(1000);
 
-  const assetName = name.trim() || defaultAssetName(state, kind);
-  const shortfall = Math.max(0, downPayment - state.cash);
-  const neededLoan = loanNeededForShortfall(shortfall);
+  const paymentAmount = mode === "paper" ? price * shares : downPayment;
+  const bankLoanAmount = selectedLoanAmount(loanMode, paymentAmount, state.cash, partialLoanAmount, manualLoanAmount);
+  const name = assetName.trim() || defaultAssetName(state, kind);
 
-  const preview = useMemo(() => {
-    const event: GameEvent = {
-      id: "preview",
-      createdAt: new Date().toISOString(),
-      type: "BUY_CF_ASSET",
-      bankLoanAmount: useLoan ? neededLoan : undefined,
-      asset: {
-        type: "cashflow",
-        kind,
-        name: assetName,
+  const cashflowEvaluation = useMemo(
+    () =>
+      evaluateCashFlowInvestment(state, {
         downPayment,
         monthlyCashFlow: monthlyIncome,
-        loanBalance
-      }
-    };
-    return applyEvent(state, event);
-  }, [assetName, downPayment, kind, loanBalance, monthlyIncome, neededLoan, state, useLoan]);
+        bankLoanAmount
+      }),
+    [bankLoanAmount, downPayment, monthlyIncome, state]
+  );
+  const paperEvaluation = useMemo(
+    () =>
+      evaluatePaperInvestment(state, {
+        price,
+        shares,
+        monthlyDividend: dividend,
+        expectedSalePrice,
+        bankLoanAmount
+      }),
+    [bankLoanAmount, dividend, expectedSalePrice, price, shares, state]
+  );
 
-  if (mode === "choice") {
-    return (
-      <div className="stack">
-        <ActionCard title="毎月入る資産" subtitle="不動産・ビジネス" icon="asset" onClick={() => setMode("cashflow")} />
-        <ActionCard title="株・投資信託" subtitle="Marketで売る用" icon="market" onClick={() => setMode("paper")} />
-        <button className="btn btn--wide" type="button" onClick={onClose}>
-          今回は買わない
-        </button>
-      </div>
-    );
-  }
-
-  if (mode === "paper") {
-    const total = price * shares;
-    return (
-      <div className="stack">
-        <div className="form-grid">
-          <div className="field">
-            <label>
-              銘柄
-              <input value={symbol} onChange={(event) => setSymbol(event.target.value)} placeholder="OK4Uなど" />
-            </label>
-          </div>
-          <NumberInput label="1株の値段" value={price} onChange={setPrice} />
-          <NumberInput label="株数" value={shares} onChange={setShares} />
-          <NumberInput label="毎月の配当 任意" value={dividend} onChange={setDividend} />
-        </div>
-        <DeltaTable
-          currency={state.currencySymbol}
-          rows={[
-            { label: "現金", before: state.cash, after: state.cash - total },
-            { label: "不労所得", before: totalPassiveIncome(state), after: totalPassiveIncome(state) + dividend },
-            { label: "毎月の手残り", before: monthlyCashFlow(state), after: monthlyCashFlow(state) + dividend }
-          ]}
-        />
-        {dividend <= 0 ? <StatusBanner kind="warning">配当がない場合、脱出までの距離は変わりません。</StatusBanner> : null}
-        <div className="sheet-actions">
-          <button className="btn" type="button" onClick={onClose}>
-            やめる
-          </button>
-          <button
-            className="btn btn--primary"
-            type="button"
-            disabled={price <= 0 || shares <= 0}
-            onClick={() => {
-              onCommit({
-                type: "BUY_PAPER_ASSET",
-                asset: {
-                  type: "paper",
-                  kind: "stock",
-                  symbol: symbol.trim() || "株・投資信託",
-                  shares,
-                  costPerShare: price,
-                  monthlyDividend: dividend
-                }
-              });
-              onClose();
-            }}
-          >
-            購入を記録
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const activeEvaluation = mode === "paper" ? paperEvaluation : cashflowEvaluation;
+  const canRecordCashflow = downPayment > 0 || monthlyIncome > 0;
+  const canRecordPaper = price > 0 && shares > 0;
 
   return (
     <div className="stack">
+      <section className="card stack">
+        <h3 className="section-title">投資カードを入力</h3>
+        <p className="muted">カードに書かれている内容を入力してください。</p>
+        <div className="button-grid">
+          <button className={`btn ${mode === "cashflow" ? "is-selected" : ""}`} type="button" onClick={() => setMode("cashflow")}>
+            不動産 / ビジネス
+          </button>
+          <button className={`btn ${mode === "paper" ? "is-selected" : ""}`} type="button" onClick={() => setMode("paper")}>
+            株 / 投資信託 / CD
+          </button>
+          <button className={`btn ${mode === "other" ? "is-selected" : ""}`} type="button" onClick={() => setMode("other")}>
+            その他
+          </button>
+          <button className={`btn ${mode === "skip" ? "is-selected" : ""}`} type="button" onClick={() => setMode("skip")}>
+            買わずにメモ
+          </button>
+        </div>
+      </section>
+
+      {mode === "cashflow" ? (
+        <CashFlowCardFields
+          cardName={cardName}
+          setCardName={setCardName}
+          dealSize={dealSize}
+          setDealSize={setDealSize}
+          kind={kind}
+          setKind={setKind}
+          assetName={assetName}
+          setAssetName={setAssetName}
+          fallbackName={name}
+          purchasePrice={purchasePrice}
+          setPurchasePrice={setPurchasePrice}
+          downPayment={downPayment}
+          setDownPayment={setDownPayment}
+          monthlyIncome={monthlyIncome}
+          setMonthlyIncome={setMonthlyIncome}
+          loanBalance={loanBalance}
+          setLoanBalance={setLoanBalance}
+          memo={memo}
+          setMemo={setMemo}
+        />
+      ) : null}
+
+      {mode === "paper" ? (
+        <PaperCardFields
+          cardName={cardName}
+          setCardName={setCardName}
+          paperKind={paperKind}
+          setPaperKind={setPaperKind}
+          symbol={symbol}
+          setSymbol={setSymbol}
+          price={price}
+          setPrice={setPrice}
+          shares={shares}
+          setShares={setShares}
+          dividend={dividend}
+          setDividend={setDividend}
+          expectedSalePrice={expectedSalePrice}
+          setExpectedSalePrice={setExpectedSalePrice}
+          memo={memo}
+          setMemo={setMemo}
+        />
+      ) : null}
+
+      {mode === "other" || mode === "skip" ? (
+        <section className="card stack">
+          <div className="field">
+            <label>
+              カード名 任意
+              <input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="カードの見出し" />
+            </label>
+          </div>
+          <div className="field">
+            <label>
+              メモ 任意
+              <input value={memo} onChange={(event) => setMemo(event.target.value)} placeholder="買わない理由やカード内容" />
+            </label>
+          </div>
+        </section>
+      ) : null}
+
+      {mode === "cashflow" || mode === "paper" ? (
+        <>
+          <LoanSelector
+            loanMode={loanMode}
+            setLoanMode={setLoanMode}
+            partialLoanAmount={partialLoanAmount}
+            setPartialLoanAmount={setPartialLoanAmount}
+            manualLoanAmount={manualLoanAmount}
+            setManualLoanAmount={setManualLoanAmount}
+            paymentAmount={paymentAmount}
+            currentCash={state.cash}
+            currency={state.currencySymbol}
+          />
+          <InvestmentCheck state={state} evaluation={activeEvaluation} />
+        </>
+      ) : null}
+
+      {mode === "paper" && paperEvaluation.expectedSaleAmount !== undefined ? (
+        <section className="card stack">
+          <h3 className="section-title">想定売却</h3>
+          <div className="split">
+            <span>想定売却額</span>
+            <strong>{formatMoney(paperEvaluation.expectedSaleAmount, state.currencySymbol)}</strong>
+          </div>
+          <div className="split">
+            <span>想定利益</span>
+            <strong>{formatSignedMoney(paperEvaluation.expectedProfit || 0, state.currencySymbol)}</strong>
+          </div>
+          <div className="split">
+            <span>損益分岐単価</span>
+            <strong>{formatMoney(paperEvaluation.breakEvenPrice || 0, state.currencySymbol)}</strong>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="sheet-actions sheet-actions--wrap">
+        <button className="btn" type="button" onClick={onClose}>
+          やめる
+        </button>
+        <button
+          className="btn"
+          type="button"
+          onClick={() => {
+            onCommit({
+              type: "SKIP_INVESTMENT",
+              cardType: mode === "paper" ? "paper" : mode === "cashflow" ? "cashflow" : "other",
+              cardName: cardName.trim() || undefined,
+              memo: memo.trim() || undefined,
+              evaluation: mode === "paper" ? paperEvaluation : mode === "cashflow" ? cashflowEvaluation : undefined
+            });
+            onClose();
+          }}
+        >
+          買わずにメモ
+        </button>
+        {mode === "cashflow" ? (
+          <>
+            <button
+              className="btn btn--primary"
+              type="button"
+              disabled={!canRecordCashflow || !cashflowEvaluation.cashScenario.canBuyWithCash}
+              onClick={() => {
+                onCommit({
+                  type: "BUY_CF_ASSET",
+                  evaluation: evaluateCashFlowInvestment(state, { downPayment, monthlyCashFlow: monthlyIncome, bankLoanAmount: 0 }),
+                  asset: {
+                    type: "cashflow",
+                    kind,
+                    name,
+                    cardName: cardName.trim() || undefined,
+                    dealSize,
+                    purchasePrice,
+                    downPayment,
+                    monthlyCashFlow: monthlyIncome,
+                    loanBalance,
+                    memo: memo.trim() || undefined
+                  }
+                });
+                onClose();
+              }}
+            >
+              現金で買う
+            </button>
+            <button
+              className="btn btn--primary"
+              type="button"
+              disabled={!canRecordCashflow || bankLoanAmount <= 0 || (cashflowEvaluation.loanScenario?.cashAfter ?? -1) < 0}
+              onClick={() => {
+                onCommit({
+                  type: "BUY_CF_ASSET",
+                  bankLoanAmount,
+                  evaluation: cashflowEvaluation,
+                  asset: {
+                    type: "cashflow",
+                    kind,
+                    name,
+                    cardName: cardName.trim() || undefined,
+                    dealSize,
+                    purchasePrice,
+                    downPayment,
+                    monthlyCashFlow: monthlyIncome,
+                    loanBalance,
+                    memo: memo.trim() || undefined
+                  }
+                });
+                onClose();
+              }}
+            >
+              銀行ローンを使って買う
+            </button>
+          </>
+        ) : null}
+        {mode === "paper" ? (
+          <>
+            <button
+              className="btn btn--primary"
+              type="button"
+              disabled={!canRecordPaper || !paperEvaluation.cashScenario.canBuyWithCash}
+              onClick={() => {
+                onCommit({
+                  type: "BUY_PAPER_ASSET",
+                  evaluation: evaluatePaperInvestment(state, {
+                    price,
+                    shares,
+                    monthlyDividend: dividend,
+                    expectedSalePrice,
+                    bankLoanAmount: 0
+                  }),
+                  asset: {
+                    type: "paper",
+                    kind: paperKind,
+                    cardName: cardName.trim() || undefined,
+                    symbol: symbol.trim() || "株・投資信託",
+                    shares,
+                    costPerShare: price,
+                    monthlyDividend: dividend,
+                    expectedSalePrice,
+                    memo: memo.trim() || undefined
+                  }
+                });
+                onClose();
+              }}
+            >
+              現金で買う
+            </button>
+            <button
+              className="btn btn--primary"
+              type="button"
+              disabled={!canRecordPaper || bankLoanAmount <= 0 || (paperEvaluation.loanScenario?.cashAfter ?? -1) < 0}
+              onClick={() => {
+                onCommit({
+                  type: "BUY_PAPER_ASSET",
+                  bankLoanAmount,
+                  evaluation: paperEvaluation,
+                  asset: {
+                    type: "paper",
+                    kind: paperKind,
+                    cardName: cardName.trim() || undefined,
+                    symbol: symbol.trim() || "株・投資信託",
+                    shares,
+                    costPerShare: price,
+                    monthlyDividend: dividend,
+                    expectedSalePrice,
+                    memo: memo.trim() || undefined
+                  }
+                });
+                onClose();
+              }}
+            >
+              銀行ローンを使って買う
+            </button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function CashFlowCardFields({
+  cardName,
+  setCardName,
+  dealSize,
+  setDealSize,
+  kind,
+  setKind,
+  assetName,
+  setAssetName,
+  fallbackName,
+  purchasePrice,
+  setPurchasePrice,
+  downPayment,
+  setDownPayment,
+  monthlyIncome,
+  setMonthlyIncome,
+  loanBalance,
+  setLoanBalance,
+  memo,
+  setMemo
+}: {
+  cardName: string;
+  setCardName: (value: string) => void;
+  dealSize: DealSize;
+  setDealSize: (value: DealSize) => void;
+  kind: CashFlowAssetKind;
+  setKind: (value: CashFlowAssetKind) => void;
+  assetName: string;
+  setAssetName: (value: string) => void;
+  fallbackName: string;
+  purchasePrice: number;
+  setPurchasePrice: (value: number) => void;
+  downPayment: number;
+  setDownPayment: (value: number) => void;
+  monthlyIncome: number;
+  setMonthlyIncome: (value: number) => void;
+  loanBalance: number;
+  setLoanBalance: (value: number) => void;
+  memo: string;
+  setMemo: (value: string) => void;
+}) {
+  return (
+    <section className="card stack">
       <div className="form-grid">
+        <div className="field">
+          <label>
+            カード名 任意
+            <input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="カードの見出し" />
+          </label>
+        </div>
+        <div className="field">
+          <label>
+            Deal 任意
+            <select value={dealSize} onChange={(event) => setDealSize(event.target.value as DealSize)}>
+              <option value="">未選択</option>
+              <option value="small">Small Deal</option>
+              <option value="big">Big Deal</option>
+            </select>
+          </label>
+        </div>
         <div className="field">
           <label>
             種類
@@ -127,72 +409,261 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
         </div>
         <div className="field">
           <label>
-            名前 任意
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder={assetName} />
+            資産名 任意
+            <input value={assetName} onChange={(event) => setAssetName(event.target.value)} placeholder={fallbackName} />
           </label>
         </div>
+        <NumberInput label="購入価格 任意" value={purchasePrice} onChange={setPurchasePrice} />
         <NumberInput label="頭金" value={downPayment} onChange={setDownPayment} />
         <NumberInput label="毎月入るお金" value={monthlyIncome} onChange={setMonthlyIncome} />
         <NumberInput label="ローン残り 任意" value={loanBalance} onChange={setLoanBalance} />
       </div>
+      <div className="field">
+        <label>
+          メモ 任意
+          <input value={memo} onChange={(event) => setMemo(event.target.value)} />
+        </label>
+      </div>
+    </section>
+  );
+}
 
-      {shortfall > 0 ? (
-        <StatusBanner kind="warning">
-          不足金額は{formatMoney(shortfall, state.currencySymbol)}です。必要な銀行ローンは
-          {formatMoney(neededLoan, state.currencySymbol)}、ローン支払いは毎月
-          {formatMoney(neededLoan * 0.1, state.currencySymbol)}増えます。
-        </StatusBanner>
-      ) : null}
+function PaperCardFields({
+  cardName,
+  setCardName,
+  paperKind,
+  setPaperKind,
+  symbol,
+  setSymbol,
+  price,
+  setPrice,
+  shares,
+  setShares,
+  dividend,
+  setDividend,
+  expectedSalePrice,
+  setExpectedSalePrice,
+  memo,
+  setMemo
+}: {
+  cardName: string;
+  setCardName: (value: string) => void;
+  paperKind: PaperAssetKind;
+  setPaperKind: (value: PaperAssetKind) => void;
+  symbol: string;
+  setSymbol: (value: string) => void;
+  price: number;
+  setPrice: (value: number) => void;
+  shares: number;
+  setShares: (value: number) => void;
+  dividend: number;
+  setDividend: (value: number) => void;
+  expectedSalePrice: number;
+  setExpectedSalePrice: (value: number) => void;
+  memo: string;
+  setMemo: (value: string) => void;
+}) {
+  return (
+    <section className="card stack">
+      <div className="form-grid">
+        <div className="field">
+          <label>
+            カード名 任意
+            <input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="カードの見出し" />
+          </label>
+        </div>
+        <div className="field">
+          <label>
+            種類
+            <select value={paperKind} onChange={(event) => setPaperKind(event.target.value as PaperAssetKind)}>
+              <option value="stock">株</option>
+              <option value="fund">投資信託</option>
+              <option value="cd">CD</option>
+            </select>
+          </label>
+        </div>
+        <div className="field">
+          <label>
+            銘柄
+            <input value={symbol} onChange={(event) => setSymbol(event.target.value)} placeholder="OK4Uなど" />
+          </label>
+        </div>
+        <NumberInput label="1株の値段" value={price} onChange={setPrice} />
+        <NumberInput label="株数" value={shares} onChange={setShares} />
+        <NumberInput label="配当 任意" value={dividend} onChange={setDividend} />
+        <NumberInput label="想定売却単価 任意" value={expectedSalePrice} onChange={setExpectedSalePrice} />
+      </div>
+      <div className="field">
+        <label>
+          メモ 任意
+          <input value={memo} onChange={(event) => setMemo(event.target.value)} />
+        </label>
+      </div>
+    </section>
+  );
+}
 
-      <label className="card split check-control">
-        <span>不足分を銀行ローンで借りる</span>
-        <input type="checkbox" checked={useLoan} onChange={(event) => setUseLoan(event.target.checked)} />
-      </label>
+function LoanSelector({
+  loanMode,
+  setLoanMode,
+  partialLoanAmount,
+  setPartialLoanAmount,
+  manualLoanAmount,
+  setManualLoanAmount,
+  paymentAmount,
+  currentCash,
+  currency
+}: {
+  loanMode: LoanMode;
+  setLoanMode: (value: LoanMode) => void;
+  partialLoanAmount: number;
+  setPartialLoanAmount: (value: number) => void;
+  manualLoanAmount: number;
+  setManualLoanAmount: (value: number) => void;
+  paymentAmount: number;
+  currentCash: number;
+  currency: FlowProps["state"]["currencySymbol"];
+}) {
+  const shortfallLoan = loanNeededForShortfall(Math.max(0, paymentAmount - currentCash));
+  const fullLoan = normalizeBankLoanAmount(paymentAmount);
 
+  return (
+    <section className="card stack">
+      <h3 className="section-title">銀行ローン比較</h3>
+      <p className="muted">現金が足りていても、借りた場合の比較を見られます。</p>
+      <div className="button-grid">
+        <button className={`btn ${loanMode === "none" ? "is-selected" : ""}`} type="button" onClick={() => setLoanMode("none")}>
+          借りない
+        </button>
+        <button className={`btn ${loanMode === "shortfall" ? "is-selected" : ""}`} type="button" onClick={() => setLoanMode("shortfall")}>
+          不足分だけ {formatMoney(shortfallLoan, currency)}
+        </button>
+        <button className={`btn ${loanMode === "partial" ? "is-selected" : ""}`} type="button" onClick={() => setLoanMode("partial")}>
+          一部を借りる
+        </button>
+        <button className={`btn ${loanMode === "full" ? "is-selected" : ""}`} type="button" onClick={() => setLoanMode("full")}>
+          全額借りる {formatMoney(fullLoan, currency)}
+        </button>
+        <button className={`btn ${loanMode === "manual" ? "is-selected" : ""}`} type="button" onClick={() => setLoanMode("manual")}>
+          手入力
+        </button>
+      </div>
+      {loanMode === "partial" ? <NumberInput label="一部借入額" value={partialLoanAmount} onChange={setPartialLoanAmount} step={1000} /> : null}
+      {loanMode === "manual" ? <NumberInput label="借入額" value={manualLoanAmount} onChange={setManualLoanAmount} step={1000} /> : null}
+    </section>
+  );
+}
+
+function InvestmentCheck({ state, evaluation }: { state: FlowProps["state"]; evaluation: InvestmentEvaluation }) {
+  return (
+    <section className="stack">
+      <h3 className="section-title">買う前チェック</h3>
+      <div className="scenario-grid">
+        <CashScenarioCard state={state} scenario={evaluation.cashScenario} />
+        {evaluation.loanScenario ? <LoanScenarioCard state={state} scenario={evaluation.loanScenario} /> : null}
+      </div>
+    </section>
+  );
+}
+
+function CashScenarioCard({ state, scenario }: { state: FlowProps["state"]; scenario: CashScenarioEvaluation }) {
+  return (
+    <section className="scenario-card">
+      <h4>現金で買う場合</h4>
+      <p className={`verdict verdict--${scenario.verdict}`}>{scenario.label}</p>
+      <p className="muted">{scenario.canBuyWithCash ? "買える" : "現金不足"}</p>
       <DeltaTable
         currency={state.currencySymbol}
         rows={[
-          { label: "現金", before: state.cash, after: preview.cash },
-          { label: "不労所得", before: totalPassiveIncome(state), after: totalPassiveIncome(preview) },
-          { label: "毎月の手残り", before: monthlyCashFlow(state), after: monthlyCashFlow(preview) },
-          { label: "脱出まで", before: escapeRemaining(state), after: escapeRemaining(preview) }
+          { label: "現金", before: state.cash, after: scenario.cashAfter },
+          { label: "不労所得", before: totalPassiveIncome(state), after: scenario.passiveIncomeAfter },
+          { label: "支出", before: totalExpenses(state), after: scenario.expensesAfter },
+          { label: "毎月の手残り", before: monthlyCashFlow(state), after: scenario.monthlyCashFlowAfter },
+          { label: "脱出まで", before: escapeRemaining(state), after: scenario.escapeRemainingAfter }
         ]}
       />
+      <ScenarioFacts
+        rows={[
+          ["年間利回り", formatPercent(scenario.annualRoi)],
+          ["現金の持ち月数", scenario.cashSafetyMonthsAfter === null ? "十分" : `${formatNumber(scenario.cashSafetyMonthsAfter)}か月`]
+        ]}
+      />
+      <Reasons reasons={scenario.reasons} />
+    </section>
+  );
+}
 
-      <section className="card">
-        <p>年間利回り: {formatPercent(annualRoi(monthlyIncome, downPayment))}</p>
-        <p>現金の持ち月数: {formatNumber(cashSafetyMonths(preview))}か月</p>
-      </section>
+function LoanScenarioCard({ state, scenario }: { state: FlowProps["state"]; scenario: LoanScenarioEvaluation }) {
+  return (
+    <section className="scenario-card">
+      <h4>銀行ローンを使う場合</h4>
+      <p className={`verdict verdict--${scenario.verdict}`}>{scenario.label}</p>
+      <ScenarioFacts
+        rows={[
+          ["借入額", formatMoney(scenario.bankLoanAmount, state.currencySymbol)],
+          ["ローン支払い増加", `${formatMoney(scenario.loanPaymentIncrease, state.currencySymbol)} /月`],
+          ["この投資で増えるお金", `${formatMoney(scenario.netMonthlyChange + scenario.loanPaymentIncrease, state.currencySymbol)} /月`],
+          ["差し引き", `${formatSignedMoney(scenario.netMonthlyChange, state.currencySymbol)} /月`]
+        ]}
+      />
+      <DeltaTable
+        currency={state.currencySymbol}
+        rows={[
+          { label: "現金", before: state.cash, after: scenario.cashAfter },
+          { label: "不労所得", before: totalPassiveIncome(state), after: scenario.passiveIncomeAfter },
+          { label: "支出", before: totalExpenses(state), after: scenario.expensesAfter },
+          { label: "毎月の手残り", before: monthlyCashFlow(state), after: scenario.monthlyCashFlowAfter },
+          { label: "脱出まで", before: escapeRemaining(state), after: scenario.escapeRemainingAfter }
+        ]}
+      />
+      <Reasons reasons={scenario.reasons} />
+    </section>
+  );
+}
 
-      <div className="sheet-actions">
-        <button className="btn" type="button" onClick={onClose}>
-          やめる
-        </button>
-        <button
-          className="btn btn--primary"
-          type="button"
-          disabled={downPayment <= 0 && monthlyIncome <= 0}
-          onClick={() => {
-            onCommit({
-              type: "BUY_CF_ASSET",
-              bankLoanAmount: useLoan ? neededLoan : undefined,
-              asset: {
-                type: "cashflow",
-                kind,
-                name: assetName,
-                downPayment,
-                monthlyCashFlow: monthlyIncome,
-                loanBalance
-              }
-            });
-            onClose();
-          }}
-        >
-          {useLoan ? "ローン込みで記録" : "購入を記録"}
-        </button>
-      </div>
+function ScenarioFacts({ rows }: { rows: Array<[string, string]> }) {
+  return (
+    <dl className="fact-list">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Reasons({ reasons }: { reasons: string[] }) {
+  return (
+    <div className="reasons">
+      <strong>理由</strong>
+      {reasons.map((reason) => (
+        <p key={reason}>{reason}</p>
+      ))}
     </div>
   );
+}
+
+function selectedLoanAmount(
+  loanMode: LoanMode,
+  paymentAmount: number,
+  currentCash: number,
+  partialLoanAmount: number,
+  manualLoanAmount: number
+): number {
+  switch (loanMode) {
+    case "none":
+      return 0;
+    case "shortfall":
+      return loanNeededForShortfall(Math.max(0, paymentAmount - currentCash));
+    case "partial":
+      return normalizeBankLoanAmount(partialLoanAmount);
+    case "full":
+      return normalizeBankLoanAmount(paymentAmount);
+    case "manual":
+      return normalizeBankLoanAmount(manualLoanAmount);
+  }
 }
 
 function defaultAssetName(state: FlowProps["state"], kind: CashFlowAssetKind): string {

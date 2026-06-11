@@ -36,7 +36,6 @@ export function HomeScreen({ state, events, onOpenFlow, onCommit, onNavigateHist
       {escapeAchieved(state) ? (
         <StatusBanner kind="success">
           <strong>ファストトラックへ進めます。</strong>
-          <p>次の自分の番で移動してください。</p>
           <button className="btn btn--primary" type="button" onClick={() => onCommit({ type: "ENTER_FAST_TRACK" })}>
             <Icon name="flag" />
             ファストトラックへ進む
@@ -91,6 +90,7 @@ export function HomeScreen({ state, events, onOpenFlow, onCommit, onNavigateHist
 
       <section className="stack">
         <h2 className="section-title">止まったマス</h2>
+        <p className="muted">止まったマス、または処理したい内容を選んでください。</p>
         <div className="button-grid">
           {(["paycheck", "opportunity", "market", "doodads", "more"] as const).map((flow) => (
             <ActionCard

@@ -38,9 +38,11 @@ function eventSummary(event: GameEvent): string {
     case "INIT_GAME":
       return `${event.profession || "職業未設定"} / ${event.playerName || "プレイヤー未設定"}`;
     case "BUY_CF_ASSET":
-      return event.asset.name || "毎月入る資産";
+      return withEvaluation(event.asset.name || "毎月入る資産", event.evaluation?.label);
     case "BUY_PAPER_ASSET":
-      return `${event.asset.symbol || "銘柄"} ${event.asset.shares}株`;
+      return withEvaluation(`${event.asset.symbol || "銘柄"} ${event.asset.shares}株`, event.evaluation?.label);
+    case "SKIP_INVESTMENT":
+      return withEvaluation(event.cardName || event.memo || "買わずにメモ", event.evaluation?.label);
     case "SELL_CF_ASSET":
       return `売却価格 ${event.salePrice}`;
     case "SELL_PAPER_ASSET":
@@ -61,4 +63,8 @@ function eventSummary(event: GameEvent): string {
     default:
       return event.type;
   }
+}
+
+function withEvaluation(summary: string, label?: string): string {
+  return label ? `${summary} / ${label}` : summary;
 }

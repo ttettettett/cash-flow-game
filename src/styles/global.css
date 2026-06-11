@@ -573,6 +573,30 @@ textarea:focus-visible {
   gap: 10px;
 }
 
+.asset-choice {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  padding: 12px;
+  text-align: left;
+}
+
+.asset-choice span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.asset-choice.is-selected {
+  border-color: rgba(37, 99, 235, 0.45);
+  background: #eff6ff;
+}
+
 .asset-item {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -606,6 +630,96 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
+.scenario-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.scenario-card {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 14px;
+}
+
+.scenario-card h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.verdict {
+  display: inline-flex;
+  width: fit-content;
+  margin: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #eef2ff;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.verdict--caution,
+.verdict--cash_shortage {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.verdict--avoid {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.verdict--cash_strong,
+.verdict--borrow_strong,
+.verdict--candidate {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.fact-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.fact-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.fact-list div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.fact-list dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fact-list dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+}
+
+.reasons {
+  display: grid;
+  gap: 4px;
+}
+
+.reasons p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 @media (min-width: 680px) {
   .button-grid,
   .stat-grid {
@@ -613,6 +727,10 @@ textarea:focus-visible {
   }
 
   .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scenario-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

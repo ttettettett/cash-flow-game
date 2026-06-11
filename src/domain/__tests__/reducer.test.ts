@@ -75,6 +75,45 @@ describe("reducer", () => {
     expect(totalPassiveIncome(state)).toBe(520);
   });
 
+  it("buys paper assets with a bank loan", () => {
+    const state = replayEvents([
+      init,
+      {
+        id: "paper",
+        createdAt: "2026-01-01T00:01:00.000Z",
+        type: "BUY_PAPER_ASSET",
+        bankLoanAmount: 1000,
+        asset: {
+          type: "paper",
+          kind: "cd",
+          symbol: "CD",
+          shares: 1,
+          costPerShare: 4000,
+          monthlyDividend: 0
+        }
+      }
+    ]);
+    expect(state.cash).toBe(500);
+    expect(state.bankLoan).toBe(1000);
+  });
+
+  it("stores skipped investment without changing financial state", () => {
+    const before = replayEvents([init]);
+    const after = replayEvents([
+      init,
+      {
+        id: "skip",
+        createdAt: "2026-01-01T00:01:00.000Z",
+        type: "SKIP_INVESTMENT",
+        cardType: "cashflow",
+        cardName: "見送りカード"
+      }
+    ]);
+    expect(after.cash).toBe(before.cash);
+    expect(after.assets).toHaveLength(0);
+    expect(monthlyCashFlow(after)).toBe(monthlyCashFlow(before));
+  });
+
   it("sells cashflow asset using sale price minus loan balance", () => {
     const state = replayEvents([
       init,
@@ -104,6 +143,37 @@ describe("reducer", () => {
     expect(state.cash).toBe(5500);
     expect(totalPassiveIncome(state)).toBe(500);
     expect(state.assets).toHaveLength(0);
+  });
+
+  it("sells the selected asset without market eligibility data", () => {
+    const state = replayEvents([
+      init,
+      {
+        id: "asset",
+        createdAt: "2026-01-01T00:01:00.000Z",
+        type: "BUY_CF_ASSET",
+        asset: {
+          id: "a1",
+          type: "cashflow",
+          kind: "realEstate",
+          name: "不動産1",
+          downPayment: 1000,
+          monthlyCashFlow: 160,
+          loanBalance: 60000
+        }
+      },
+      {
+        id: "sell",
+        createdAt: "2026-01-01T00:02:00.000Z",
+        type: "SELL_CF_ASSET",
+        assetId: "a1",
+        salePrice: 70000,
+        loanBalance: 60000
+      }
+    ]);
+
+    expect(state.cash).toBe(12500);
+    expect(totalPassiveIncome(state)).toBe(500);
   });
 
   it("sells paper assets and prorates dividend", () => {

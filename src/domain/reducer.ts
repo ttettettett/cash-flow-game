@@ -122,16 +122,19 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
       );
     }
     case "BUY_PAPER_ASSET": {
+      const funded = addBankLoan(state, event.bankLoanAmount);
       const asset = withAssetMeta(event.asset, event) as PaperAsset;
       return touch(
         {
-          ...state,
-          cash: state.cash - clampMoney(asset.costPerShare * asset.shares),
-          assets: [...state.assets, asset]
+          ...funded,
+          cash: funded.cash - clampMoney(asset.costPerShare * asset.shares),
+          assets: [...funded.assets, asset]
         },
         event
       );
     }
+    case "SKIP_INVESTMENT":
+      return touch(state, event);
     case "SELL_CF_ASSET": {
       const target = state.assets.find((asset): asset is CashFlowAsset => asset.type === "cashflow" && asset.id === event.assetId);
       if (!target) return touch(state, event);

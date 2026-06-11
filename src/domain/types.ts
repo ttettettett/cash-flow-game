@@ -1,8 +1,52 @@
 export type Phase = "setup" | "ratRace" | "fastTrack";
 
 export type CashFlowAssetKind = "realEstate" | "business" | "other";
-export type PaperAssetKind = "stock" | "fund";
+export type PaperAssetKind = "stock" | "fund" | "cd";
 export type CurrencyCode = "$" | "¥" | "€" | "£";
+
+export type InvestmentVerdict =
+  | "cash_strong"
+  | "borrow_strong"
+  | "candidate"
+  | "caution"
+  | "avoid"
+  | "cashout"
+  | "cash_shortage";
+
+export type ScenarioEvaluation = {
+  verdict: InvestmentVerdict;
+  label: string;
+  reasons: string[];
+  cashAfter: number;
+  netMonthlyChange: number;
+  escapeRemainingBefore: number;
+  escapeRemainingAfter: number;
+  monthlyCashFlowAfter: number;
+  passiveIncomeAfter: number;
+  expensesAfter: number;
+};
+
+export type CashScenarioEvaluation = ScenarioEvaluation & {
+  canBuyWithCash: boolean;
+  annualRoi: number | null;
+  cashSafetyMonthsAfter: number | null;
+};
+
+export type LoanScenarioEvaluation = ScenarioEvaluation & {
+  bankLoanAmount: number;
+  loanPaymentIncrease: number;
+};
+
+export type InvestmentEvaluation = {
+  verdict: InvestmentVerdict;
+  label: string;
+  reasons: string[];
+  cashScenario: CashScenarioEvaluation;
+  loanScenario?: LoanScenarioEvaluation;
+  expectedSaleAmount?: number;
+  expectedProfit?: number;
+  breakEvenPrice?: number;
+};
 
 export type CashFlowAsset = {
   id: string;
@@ -12,6 +56,10 @@ export type CashFlowAsset = {
   downPayment: number;
   monthlyCashFlow: number;
   loanBalance?: number;
+  cardName?: string;
+  dealSize?: "small" | "big" | "";
+  purchasePrice?: number;
+  memo?: string;
   createdAt: string;
 };
 
@@ -23,6 +71,9 @@ export type PaperAsset = {
   shares: number;
   costPerShare: number;
   monthlyDividend: number;
+  cardName?: string;
+  expectedSalePrice?: number;
+  memo?: string;
   createdAt: string;
 };
 
@@ -86,11 +137,22 @@ export type BuyCashFlowAssetEvent = BaseEvent & {
   type: "BUY_CF_ASSET";
   asset: Omit<CashFlowAsset, "id" | "createdAt"> & { id?: string; createdAt?: string };
   bankLoanAmount?: number;
+  evaluation?: InvestmentEvaluation;
 };
 
 export type BuyPaperAssetEvent = BaseEvent & {
   type: "BUY_PAPER_ASSET";
   asset: Omit<PaperAsset, "id" | "createdAt"> & { id?: string; createdAt?: string };
+  bankLoanAmount?: number;
+  evaluation?: InvestmentEvaluation;
+};
+
+export type SkipInvestmentEvent = BaseEvent & {
+  type: "SKIP_INVESTMENT";
+  cardType: "cashflow" | "paper" | "other";
+  cardName?: string;
+  memo?: string;
+  evaluation?: InvestmentEvaluation;
 };
 
 export type SellCashFlowAssetEvent = BaseEvent & {
@@ -98,6 +160,7 @@ export type SellCashFlowAssetEvent = BaseEvent & {
   assetId: string;
   salePrice: number;
   loanBalance?: number;
+  memo?: string;
 };
 
 export type SellPaperAssetEvent = BaseEvent & {
@@ -105,6 +168,7 @@ export type SellPaperAssetEvent = BaseEvent & {
   assetId: string;
   salePricePerShare: number;
   shares: number;
+  memo?: string;
 };
 
 export type DoodadsEvent = BaseEvent & {
@@ -193,6 +257,7 @@ export type GameEvent =
   | PaycheckEvent
   | BuyCashFlowAssetEvent
   | BuyPaperAssetEvent
+  | SkipInvestmentEvent
   | SellCashFlowAssetEvent
   | SellPaperAssetEvent
   | DoodadsEvent
@@ -220,4 +285,3 @@ export type StoredData = {
   snapshot?: GameState;
   updatedAt: string;
 };
-
