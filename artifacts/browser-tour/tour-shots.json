@@ -1,0 +1,94 @@
+{
+  "targetUrl": "http://127.0.0.1:5173",
+  "contact": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\cf-memo-tour-contact-sheet.png",
+  "shots": [
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\01-setup.png",
+      "label": "初期設定"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\02-setup-filled.png",
+      "label": "初期設定 入力後"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\03-home.png",
+      "label": "ホーム"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\04-paycheck-flow.png",
+      "label": "給料日"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\05-home-after-paycheck.png",
+      "label": "給料日後ホーム"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\06-opportunity-choice.png",
+      "label": "投資 選択"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\07-opportunity-cashflow.png",
+      "label": "投資 入力"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\08-home-escape.png",
+      "label": "脱出条件達成"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\09-market-flow.png",
+      "label": "売却"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\10-doodads-flow.png",
+      "label": "支払い"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\11-more-flow.png",
+      "label": "その他"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\12-bank-loan-flow.png",
+      "label": "銀行ローン"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\13-baby-flow.png",
+      "label": "子ども"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\14-downsized-flow.png",
+      "label": "リストラ"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\15-charity-flow.png",
+      "label": "チャリティ"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\16-manual-adjust-flow.png",
+      "label": "手動修正"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\17-summary-flow.png",
+      "label": "財務サマリー"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\18-assets-screen.png",
+      "label": "資産画面"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\19-history-screen.png",
+      "label": "履歴画面"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\20-settings-screen.png",
+      "label": "設定画面"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\21-fast-track-screen.png",
+      "label": "ファストトラック"
+    },
+    {
+      "file": "C:\\Users\\akasu\\OneDrive\\ドキュメント\\cash-flow-game\\artifacts\\browser-tour\\22-fast-track-flow.png",
+      "label": "ファストトラック操作"
+    }
+  ]
+}

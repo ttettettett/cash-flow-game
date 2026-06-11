@@ -1,0 +1,9 @@
+
+  <svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <rect width="512" height="512" rx="92" fill="#2563EB"/>
+    <rect x="51" y="51" width="410" height="410" rx="48" fill="#FFFFFF" opacity="0.14"/>
+    <path d="M 63.75 174.08 H 448.25" stroke="#DBEAFE" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+    <path d="M 63.75 337.92 H 448.25" stroke="#DBEAFE" stroke-width="12" stroke-linecap="round" opacity="0.55"/>
+    <path d="M 73.95 373.76 L 220.16 302.08 L 291.84 327.68 L 438.05 240.64" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="50%" y="51%" text-anchor="middle" dominant-baseline="middle" font-family="Arial, sans-serif" font-size="174" font-weight="800" fill="#FFFFFF">CF</text>
+  </svg>
