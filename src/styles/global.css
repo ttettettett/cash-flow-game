@@ -215,6 +215,52 @@ textarea:focus-visible {
   box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.22);
 }
 
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.amount-stepper {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 54px;
+  gap: 10px;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px;
+}
+
+.amount-stepper .btn {
+  min-height: 58px;
+  padding: 0;
+  font-size: 22px;
+}
+
+.amount-stepper__value {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 8px;
+  background: #f9fafb;
+  text-align: center;
+}
+
+.amount-stepper__value strong,
+.amount-stepper__value span {
+  display: block;
+}
+
+.amount-stepper__value strong {
+  font-size: 18px;
+}
+
+.amount-stepper__value span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .hero-metric {
   padding: 18px;
   border: 1px solid var(--border);

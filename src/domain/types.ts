@@ -4,6 +4,36 @@ export type CashFlowAssetKind = "realEstate" | "business" | "other";
 export type PaperAssetKind = "stock" | "fund" | "cd";
 export type CurrencyCode = "$" | "¥" | "€" | "£";
 
+export type ProfessionCard = {
+  income: {
+    salary: number;
+    interestDividends: number;
+    realEstateBusiness: number;
+  };
+  expenses: {
+    taxes: number;
+    homeMortgagePayment: number;
+    schoolLoanPayment: number;
+    carLoanPayment: number;
+    creditCardPayment: number;
+    retailPayment: number;
+    otherExpenses: number;
+    perChildExpense: number;
+  };
+  assets: {
+    savings: number;
+    stocksFundsCds: number;
+    realEstateBusiness: number;
+  };
+  liabilities: {
+    homeMortgage: number;
+    schoolLoans: number;
+    carLoans: number;
+    creditCardDebt: number;
+    retailDebt: number;
+  };
+};
+
 export type InvestmentVerdict =
   | "cash_strong"
   | "borrow_strong"
@@ -59,6 +89,7 @@ export type CashFlowAsset = {
   cardName?: string;
   dealSize?: "small" | "big" | "";
   purchasePrice?: number;
+  roiPercent?: number;
   memo?: string;
   createdAt: string;
 };
@@ -100,6 +131,7 @@ export type GameState = {
   passiveIncomeBase: number;
   baseExpenses: number;
   savings: number;
+  professionCard?: ProfessionCard;
   childCount: number;
   perChildExpense: number;
   bankLoan: number;
@@ -126,6 +158,7 @@ export type InitGameEvent = BaseEvent & {
   baseExpenses: number;
   savings: number;
   perChildExpense: number;
+  professionCard?: ProfessionCard;
   currencySymbol?: CurrencyCode;
 };
 

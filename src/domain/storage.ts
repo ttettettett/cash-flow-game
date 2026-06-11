@@ -94,6 +94,8 @@ function isKnownEvent(event: Record<string, unknown>): event is GameEvent {
         isNumber(event.asset.costPerShare) &&
         isNumber(event.asset.monthlyDividend)
       );
+    case "SKIP_INVESTMENT":
+      return typeof event.cardType === "string";
     case "SELL_CF_ASSET":
       return typeof event.assetId === "string" && isNumber(event.salePrice);
     case "SELL_PAPER_ASSET":

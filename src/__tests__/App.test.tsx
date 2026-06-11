@@ -17,8 +17,8 @@ describe("App smoke", () => {
     await user.type(screen.getByLabelText("プレイヤー名"), "A");
     await user.type(screen.getByLabelText("職業"), "Engineer");
     await setNumber(user, "給料", "5000");
-    await setNumber(user, "不労所得", "500");
-    await setNumber(user, "支出", "3000");
+    await setNumber(user, "利息・配当", "500");
+    await setNumber(user, "その他支出", "3000");
     await setNumber(user, "貯金", "1000");
     await setNumber(user, "子ども1人の支出", "400");
 

@@ -65,6 +65,13 @@ describe("release quality checks", () => {
 
     expect(failures).toEqual([]);
   });
+
+  it("keeps opportunity card input focused on purchasable card types", async () => {
+    const text = await readFile(path.join(root, "src", "flows", "OpportunityFlow.tsx"), "utf8");
+
+    expect(text).not.toContain("その他");
+    expect(text).not.toContain("買わずにメモ");
+  });
 });
 
 async function collectTextFiles(targetsToRead: string[]): Promise<string[]> {

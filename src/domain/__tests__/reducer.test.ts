@@ -24,6 +24,57 @@ describe("reducer", () => {
     expect(state.phase).toBe("ratRace");
   });
 
+  it("derives setup totals from detailed profession card fields", () => {
+    const state = replayEvents([
+      {
+        ...init,
+        salary: 0,
+        passiveIncomeBase: 0,
+        baseExpenses: 0,
+        savings: 0,
+        perChildExpense: 0,
+        professionCard: {
+          income: {
+            salary: 5000,
+            interestDividends: 100,
+            realEstateBusiness: 200
+          },
+          expenses: {
+            taxes: 900,
+            homeMortgagePayment: 700,
+            schoolLoanPayment: 100,
+            carLoanPayment: 300,
+            creditCardPayment: 200,
+            retailPayment: 50,
+            otherExpenses: 750,
+            perChildExpense: 400
+          },
+          assets: {
+            savings: 1200,
+            stocksFundsCds: 300,
+            realEstateBusiness: 0
+          },
+          liabilities: {
+            homeMortgage: 50000,
+            schoolLoans: 5000,
+            carLoans: 4000,
+            creditCardDebt: 1000,
+            retailDebt: 500
+          }
+        }
+      }
+    ]);
+
+    expect(state.salary).toBe(5000);
+    expect(state.passiveIncomeBase).toBe(300);
+    expect(state.baseExpenses).toBe(3000);
+    expect(state.savings).toBe(1200);
+    expect(state.perChildExpense).toBe(400);
+    expect(monthlyCashFlow(state)).toBe(2300);
+    expect(state.cash).toBe(3500);
+    expect(state.professionCard?.liabilities.homeMortgage).toBe(50000);
+  });
+
   it("applies paycheck", () => {
     const state = replayEvents([init, { id: "pay", createdAt: "2026-01-01T00:01:00.000Z", type: "PAYCHECK" }]);
     expect(state.cash).toBe(6000);

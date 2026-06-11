@@ -6,26 +6,34 @@ import { formatMoney } from "../domain/format";
 import { loanNeededForShortfall } from "../domain/selectors";
 import type { FlowProps } from "./types";
 
-const quickAmounts = [100, 500, 1000, 2000, 5000];
-
 export function DoodadsFlow({ state, onCommit, onClose }: FlowProps) {
   const [amount, setAmount] = useState(0);
   const [memo, setMemo] = useState("");
   const [useLoan, setUseLoan] = useState(false);
+  const hundredUnits = Math.round(amount / 100);
   const shortfall = Math.max(0, amount - state.cash);
   const neededLoan = loanNeededForShortfall(shortfall);
   const afterCash = state.cash + (useLoan ? neededLoan : 0) - amount;
 
+  function setHundredUnits(next: number): void {
+    setAmount(Math.max(0, Math.min(999, Math.round(next))) * 100);
+  }
+
   return (
     <div className="stack">
-      <div className="button-row">
-        {quickAmounts.map((value) => (
-          <button className="btn" type="button" key={value} onClick={() => setAmount(value)}>
-            {formatMoney(value, state.currencySymbol)}
-          </button>
-        ))}
-      </div>
-      <NumberInput label="金額" value={amount} onChange={setAmount} />
+      <section className="amount-stepper" aria-label="100単位で金額を選ぶ">
+        <button className="btn" type="button" onClick={() => setHundredUnits(hundredUnits - 1)} aria-label="100減らす">
+          −
+        </button>
+        <div className="amount-stepper__value">
+          <strong>{hundredUnits} × 100</strong>
+          <span>{formatMoney(amount, state.currencySymbol)}</span>
+        </div>
+        <button className="btn" type="button" onClick={() => setHundredUnits(hundredUnits + 1)} aria-label="100増やす">
+          ＋
+        </button>
+      </section>
+      <NumberInput label="金額を直接入力" value={amount} onChange={setAmount} step={100} />
       <div className="field">
         <label>
           メモ 任意

@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { DeltaTable } from "../components/DeltaTable";
 import { NumberInput } from "../components/NumberInput";
-import { StatusBanner } from "../components/StatusBanner";
 import { evaluateCashFlowInvestment, evaluatePaperInvestment } from "../domain/investmentEvaluation";
 import { formatMoney, formatNumber, formatPercent, formatSignedMoney } from "../domain/format";
 import { normalizeBankLoanAmount } from "../domain/rules";
@@ -22,9 +21,10 @@ import type {
 } from "../domain/types";
 import type { FlowProps } from "./types";
 
-type CardMode = "cashflow" | "paper" | "other" | "skip";
+type CardMode = "cashflow" | "paper";
 type DealSize = "small" | "big" | "";
 type LoanMode = "none" | "shortfall" | "partial" | "full" | "manual";
+type ScenarioMode = "cash" | "loan";
 
 export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
   const [mode, setMode] = useState<CardMode>("cashflow");
@@ -36,6 +36,7 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
   const [downPayment, setDownPayment] = useState(0);
   const [monthlyIncome, setMonthlyIncome] = useState(0);
   const [loanBalance, setLoanBalance] = useState(0);
+  const [roiPercent, setRoiPercent] = useState(0);
   const [memo, setMemo] = useState("");
   const [paperKind, setPaperKind] = useState<PaperAssetKind>("stock");
   const [symbol, setSymbol] = useState("");
@@ -46,6 +47,7 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
   const [loanMode, setLoanMode] = useState<LoanMode>("full");
   const [partialLoanAmount, setPartialLoanAmount] = useState(1000);
   const [manualLoanAmount, setManualLoanAmount] = useState(1000);
+  const [scenarioMode, setScenarioMode] = useState<ScenarioMode>("cash");
 
   const paymentAmount = mode === "paper" ? price * shares : downPayment;
   const bankLoanAmount = selectedLoanAmount(loanMode, paymentAmount, state.cash, partialLoanAmount, manualLoanAmount);
@@ -88,12 +90,6 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
           <button className={`btn ${mode === "paper" ? "is-selected" : ""}`} type="button" onClick={() => setMode("paper")}>
             株 / 投資信託 / CD
           </button>
-          <button className={`btn ${mode === "other" ? "is-selected" : ""}`} type="button" onClick={() => setMode("other")}>
-            その他
-          </button>
-          <button className={`btn ${mode === "skip" ? "is-selected" : ""}`} type="button" onClick={() => setMode("skip")}>
-            買わずにメモ
-          </button>
         </div>
       </section>
 
@@ -116,6 +112,8 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
           setMonthlyIncome={setMonthlyIncome}
           loanBalance={loanBalance}
           setLoanBalance={setLoanBalance}
+          roiPercent={roiPercent}
+          setRoiPercent={setRoiPercent}
           memo={memo}
           setMemo={setMemo}
         />
@@ -142,37 +140,27 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
         />
       ) : null}
 
-      {mode === "other" || mode === "skip" ? (
-        <section className="card stack">
-          <div className="field">
-            <label>
-              カード名 任意
-              <input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="カードの見出し" />
-            </label>
-          </div>
-          <div className="field">
-            <label>
-              メモ 任意
-              <input value={memo} onChange={(event) => setMemo(event.target.value)} placeholder="買わない理由やカード内容" />
-            </label>
-          </div>
-        </section>
-      ) : null}
-
       {mode === "cashflow" || mode === "paper" ? (
         <>
-          <LoanSelector
-            loanMode={loanMode}
-            setLoanMode={setLoanMode}
-            partialLoanAmount={partialLoanAmount}
-            setPartialLoanAmount={setPartialLoanAmount}
-            manualLoanAmount={manualLoanAmount}
-            setManualLoanAmount={setManualLoanAmount}
-            paymentAmount={paymentAmount}
-            currentCash={state.cash}
-            currency={state.currencySymbol}
+          <InvestmentCheck
+            state={state}
+            evaluation={activeEvaluation}
+            scenarioMode={scenarioMode}
+            setScenarioMode={setScenarioMode}
+            loanSelector={
+              <LoanSelector
+                loanMode={loanMode}
+                setLoanMode={setLoanMode}
+                partialLoanAmount={partialLoanAmount}
+                setPartialLoanAmount={setPartialLoanAmount}
+                manualLoanAmount={manualLoanAmount}
+                setManualLoanAmount={setManualLoanAmount}
+                paymentAmount={paymentAmount}
+                currentCash={state.cash}
+                currency={state.currencySymbol}
+              />
+            }
           />
-          <InvestmentCheck state={state} evaluation={activeEvaluation} />
         </>
       ) : null}
 
@@ -198,22 +186,6 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
         <button className="btn" type="button" onClick={onClose}>
           やめる
         </button>
-        <button
-          className="btn"
-          type="button"
-          onClick={() => {
-            onCommit({
-              type: "SKIP_INVESTMENT",
-              cardType: mode === "paper" ? "paper" : mode === "cashflow" ? "cashflow" : "other",
-              cardName: cardName.trim() || undefined,
-              memo: memo.trim() || undefined,
-              evaluation: mode === "paper" ? paperEvaluation : mode === "cashflow" ? cashflowEvaluation : undefined
-            });
-            onClose();
-          }}
-        >
-          買わずにメモ
-        </button>
         {mode === "cashflow" ? (
           <>
             <button
@@ -234,6 +206,7 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
                     downPayment,
                     monthlyCashFlow: monthlyIncome,
                     loanBalance,
+                    roiPercent: roiPercent || undefined,
                     memo: memo.trim() || undefined
                   }
                 });
@@ -261,13 +234,14 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
                     downPayment,
                     monthlyCashFlow: monthlyIncome,
                     loanBalance,
+                    roiPercent: roiPercent || undefined,
                     memo: memo.trim() || undefined
                   }
                 });
                 onClose();
               }}
             >
-              銀行ローンを使って買う
+              銀行ローンで買う
             </button>
           </>
         ) : null}
@@ -328,7 +302,7 @@ export function OpportunityFlow({ state, onCommit, onClose }: FlowProps) {
                 onClose();
               }}
             >
-              銀行ローンを使って買う
+              銀行ローンで買う
             </button>
           </>
         ) : null}
@@ -355,6 +329,8 @@ function CashFlowCardFields({
   setMonthlyIncome,
   loanBalance,
   setLoanBalance,
+  roiPercent,
+  setRoiPercent,
   memo,
   setMemo
 }: {
@@ -375,6 +351,8 @@ function CashFlowCardFields({
   setMonthlyIncome: (value: number) => void;
   loanBalance: number;
   setLoanBalance: (value: number) => void;
+  roiPercent: number;
+  setRoiPercent: (value: number) => void;
   memo: string;
   setMemo: (value: string) => void;
 }) {
@@ -403,7 +381,6 @@ function CashFlowCardFields({
             <select value={kind} onChange={(event) => setKind(event.target.value as CashFlowAssetKind)}>
               <option value="realEstate">不動産</option>
               <option value="business">ビジネス</option>
-              <option value="other">その他</option>
             </select>
           </label>
         </div>
@@ -413,10 +390,11 @@ function CashFlowCardFields({
             <input value={assetName} onChange={(event) => setAssetName(event.target.value)} placeholder={fallbackName} />
           </label>
         </div>
-        <NumberInput label="購入価格 任意" value={purchasePrice} onChange={setPurchasePrice} />
+        <NumberInput label="価格" value={purchasePrice} onChange={setPurchasePrice} />
         <NumberInput label="頭金" value={downPayment} onChange={setDownPayment} />
-        <NumberInput label="毎月入るお金" value={monthlyIncome} onChange={setMonthlyIncome} />
-        <NumberInput label="ローン残り 任意" value={loanBalance} onChange={setLoanBalance} />
+        <NumberInput label="ローン" value={loanBalance} onChange={setLoanBalance} />
+        <NumberInput label="キャッシュフロー" value={monthlyIncome} onChange={setMonthlyIncome} />
+        <NumberInput label="ROI 任意" value={roiPercent} onChange={setRoiPercent} step={0.1} help="カードに書かれている%を入力" />
       </div>
       <div className="field">
         <label>
@@ -554,13 +532,46 @@ function LoanSelector({
   );
 }
 
-function InvestmentCheck({ state, evaluation }: { state: FlowProps["state"]; evaluation: InvestmentEvaluation }) {
+function InvestmentCheck({
+  state,
+  evaluation,
+  scenarioMode,
+  setScenarioMode,
+  loanSelector
+}: {
+  state: FlowProps["state"];
+  evaluation: InvestmentEvaluation;
+  scenarioMode: ScenarioMode;
+  setScenarioMode: (value: ScenarioMode) => void;
+  loanSelector: ReactNode;
+}) {
   return (
     <section className="stack">
       <h3 className="section-title">買う前チェック</h3>
+      <div className="segmented" role="tablist" aria-label="購入方法">
+        <button
+          className={`btn ${scenarioMode === "cash" ? "is-selected" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={scenarioMode === "cash"}
+          onClick={() => setScenarioMode("cash")}
+        >
+          現金で買う
+        </button>
+        <button
+          className={`btn ${scenarioMode === "loan" ? "is-selected" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={scenarioMode === "loan"}
+          onClick={() => setScenarioMode("loan")}
+        >
+          銀行ローン
+        </button>
+      </div>
+      {scenarioMode === "loan" ? loanSelector : null}
       <div className="scenario-grid">
-        <CashScenarioCard state={state} scenario={evaluation.cashScenario} />
-        {evaluation.loanScenario ? <LoanScenarioCard state={state} scenario={evaluation.loanScenario} /> : null}
+        {scenarioMode === "cash" ? <CashScenarioCard state={state} scenario={evaluation.cashScenario} /> : null}
+        {scenarioMode === "loan" && evaluation.loanScenario ? <LoanScenarioCard state={state} scenario={evaluation.loanScenario} /> : null}
       </div>
     </section>
   );

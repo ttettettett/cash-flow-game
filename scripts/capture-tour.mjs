@@ -180,6 +180,13 @@ async function main() {
       if (!button) throw new Error("button not found: " + label);
       button.click();
     },
+    clickSheetAction(label) {
+      const root = document.querySelector(".sheet-actions") || document.querySelector(".sheet") || document;
+      const buttons = [...root.querySelectorAll("button")];
+      const button = buttons.find((el) => norm(el.textContent) === label) || buttons.find((el) => norm(el.textContent).includes(label));
+      if (!button) throw new Error("action button not found: " + label);
+      button.click();
+    },
     hasText(label) {
       return norm(document.body.innerText).includes(label);
     },
@@ -214,6 +221,10 @@ async function main() {
     await evalPage(`window.__tour.clickButton(${JSON.stringify(label)})`);
     await sleep(350);
   }
+  async function clickAction(label) {
+    await evalPage(`window.__tour.clickSheetAction(${JSON.stringify(label)})`);
+    await sleep(350);
+  }
   async function fill(label, value) {
     await evalPage(`window.__tour.setByLabel(${JSON.stringify(label)}, ${JSON.stringify(value)})`);
     await sleep(120);
@@ -231,8 +242,8 @@ async function main() {
   await fill("プレイヤー名", "A");
   await fill("職業", "Engineer");
   await fill("給料", 5000);
-  await fill("不労所得", 500);
-  await fill("支出", 3000);
+  await fill("利息・配当", 500);
+  await fill("その他支出", 3000);
   await fill("貯金", 1000);
   await fill("子ども1人の支出", 400);
   await shot("setup-filled", "初期設定 入力後", "毎月の手残り");
@@ -247,10 +258,13 @@ async function main() {
   await click("投資");
   await shot("opportunity-choice", "投資カード", "投資カードを入力");
   await fill("資産名 任意", "ビジネス1");
+  await fill("価格", 10000);
   await fill("頭金", 1000);
-  await fill("毎月入るお金", 3500);
+  await fill("ローン", 9000);
+  await fill("キャッシュフロー", 3500);
+  await fill("ROI 任意", 420);
   await shot("opportunity-cashflow", "買う前チェック", "買う前チェック");
-  await click("現金で買う");
+  await clickAction("現金で買う");
   await shot("home-escape", "脱出条件達成", "ファストトラックへ進む");
 
   await click("売却");
@@ -259,7 +273,7 @@ async function main() {
   await closeSheet();
 
   await click("支払い");
-  await fill("金額", 500);
+  await fill("金額を直接入力", 500);
   await fill("メモ 任意", "カード支払い");
   await shot("doodads-flow", "支払い", "支払いを記録");
   await closeSheet();

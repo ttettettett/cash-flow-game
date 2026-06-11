@@ -13,7 +13,8 @@ import type {
   FastTrackState,
   GameEvent,
   GameState,
-  PaperAsset
+  PaperAsset,
+  ProfessionCard
 } from "./types";
 
 export function emptyState(createdAt = new Date(0).toISOString()): GameState {
@@ -29,6 +30,7 @@ export function emptyState(createdAt = new Date(0).toISOString()): GameState {
     passiveIncomeBase: 0,
     baseExpenses: 0,
     savings: 0,
+    professionCard: undefined,
     childCount: 0,
     perChildExpense: 0,
     bankLoan: 0,
@@ -89,17 +91,34 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
     case "INIT_GAME": {
       const base = emptyState(event.createdAt);
+      const professionCard = normalizeProfessionCard(event.professionCard);
+      const salary = professionCard ? professionCard.income.salary : event.salary;
+      const passiveIncomeBase = professionCard
+        ? professionCard.income.interestDividends + professionCard.income.realEstateBusiness
+        : event.passiveIncomeBase;
+      const baseExpenses = professionCard
+        ? professionCard.expenses.taxes +
+          professionCard.expenses.homeMortgagePayment +
+          professionCard.expenses.schoolLoanPayment +
+          professionCard.expenses.carLoanPayment +
+          professionCard.expenses.creditCardPayment +
+          professionCard.expenses.retailPayment +
+          professionCard.expenses.otherExpenses
+        : event.baseExpenses;
+      const savings = professionCard ? professionCard.assets.savings : event.savings;
+      const perChildExpense = professionCard ? professionCard.expenses.perChildExpense : event.perChildExpense;
       const firstState = {
         ...base,
         phase: "ratRace" as const,
         playerName: event.playerName.trim(),
         profession: event.profession.trim(),
         currencySymbol: event.currencySymbol || "$",
-        salary: clampMoney(event.salary),
-        passiveIncomeBase: clampMoney(event.passiveIncomeBase),
-        baseExpenses: clampMoney(event.baseExpenses),
-        savings: clampMoney(event.savings),
-        perChildExpense: clampMoney(event.perChildExpense)
+        salary: clampMoney(salary),
+        passiveIncomeBase: clampMoney(passiveIncomeBase),
+        baseExpenses: clampMoney(baseExpenses),
+        savings: clampMoney(savings),
+        professionCard,
+        perChildExpense: clampMoney(perChildExpense)
       };
       return {
         ...firstState,
@@ -302,4 +321,41 @@ export function undoLastEvent(events: GameEvent[]): GameEvent[] {
 
 export function removeEvent(events: GameEvent[], eventId: string): GameEvent[] {
   return events.filter((event) => event.id !== eventId);
+}
+
+function normalizeProfessionCard(card: ProfessionCard | undefined): ProfessionCard | undefined {
+  if (!card) return undefined;
+  return {
+    income: {
+      salary: optionalMoney(card.income?.salary),
+      interestDividends: optionalMoney(card.income?.interestDividends),
+      realEstateBusiness: optionalMoney(card.income?.realEstateBusiness)
+    },
+    expenses: {
+      taxes: optionalMoney(card.expenses?.taxes),
+      homeMortgagePayment: optionalMoney(card.expenses?.homeMortgagePayment),
+      schoolLoanPayment: optionalMoney(card.expenses?.schoolLoanPayment),
+      carLoanPayment: optionalMoney(card.expenses?.carLoanPayment),
+      creditCardPayment: optionalMoney(card.expenses?.creditCardPayment),
+      retailPayment: optionalMoney(card.expenses?.retailPayment),
+      otherExpenses: optionalMoney(card.expenses?.otherExpenses),
+      perChildExpense: optionalMoney(card.expenses?.perChildExpense)
+    },
+    assets: {
+      savings: optionalMoney(card.assets?.savings),
+      stocksFundsCds: optionalMoney(card.assets?.stocksFundsCds),
+      realEstateBusiness: optionalMoney(card.assets?.realEstateBusiness)
+    },
+    liabilities: {
+      homeMortgage: optionalMoney(card.liabilities?.homeMortgage),
+      schoolLoans: optionalMoney(card.liabilities?.schoolLoans),
+      carLoans: optionalMoney(card.liabilities?.carLoans),
+      creditCardDebt: optionalMoney(card.liabilities?.creditCardDebt),
+      retailDebt: optionalMoney(card.liabilities?.retailDebt)
+    }
+  };
+}
+
+function optionalMoney(value: number | undefined): number {
+  return clampMoney(value ?? 0);
 }
